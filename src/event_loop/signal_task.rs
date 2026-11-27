@@ -27,7 +27,7 @@ pub async fn layer(events: Sender<Event>) {
     while signals.recv().await.is_some() {
         let n_layers = global_config::get().n_layers;
         CURRENT_LAYER
-            .fetch_update(Ordering::Release, Ordering::Relaxed, move |c| {
+            .try_update(Ordering::Release, Ordering::Relaxed, move |c| {
                 Some((c + 1) % n_layers)
             })
             .unwrap();

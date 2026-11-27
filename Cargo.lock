@@ -77,12 +77,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "69f7f8c3906b62b754cd5326047894316021dcfe5a194c8ea52bdd94934a3457"
 
 [[package]]
-name = "array-init"
-version = "2.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3d62b7694a562cdf5a74227903507c56ab2cc8bdd1f781ed5cb4cf9c9f810bfc"
-
-[[package]]
 name = "async-stream"
 version = "0.3.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -233,8 +227,8 @@ checksum = "a1d728cc89cf3aee9ff92b05e62b19ee65a02b5702cff7d5a377e32c6ae29d8d"
 
 [[package]]
 name = "cli-daemon"
-version = "0.1.1"
-source = "git+https://github.com/mendess/m?rev=0af321c48ab9a1de363000b3ee0b4a1d7657055b#0af321c48ab9a1de363000b3ee0b4a1d7657055b"
+version = "0.1.2"
+source = "git+https://github.com/mendess/m?rev=9bfba2b6622a6ece5d3f5b7457c983898006b4a0#9bfba2b6622a6ece5d3f5b7457c983898006b4a0"
 dependencies = [
  "futures-util",
  "namespaced-tmp",
@@ -1076,7 +1070,6 @@ name = "lemon"
 version = "4.3.22"
 dependencies = [
  "arc-swap",
- "array-init",
  "async-trait",
  "chrono",
  "clap",
@@ -1094,8 +1087,6 @@ dependencies = [
  "regex",
  "serde",
  "serde_json",
- "signal-hook",
- "signal-hook-tokio",
  "tokio",
  "tokio-stream",
  "unzip-n",
@@ -1185,8 +1176,8 @@ dependencies = [
 
 [[package]]
 name = "mlib"
-version = "0.18.0"
-source = "git+https://github.com/mendess/m?rev=0af321c48ab9a1de363000b3ee0b4a1d7657055b#0af321c48ab9a1de363000b3ee0b4a1d7657055b"
+version = "0.22.3"
+source = "git+https://github.com/mendess/m?rev=9bfba2b6622a6ece5d3f5b7457c983898006b4a0#9bfba2b6622a6ece5d3f5b7457c983898006b4a0"
 dependencies = [
  "arc-swap",
  "base64",
@@ -1195,7 +1186,6 @@ dependencies = [
  "csv-async",
  "derive_more",
  "dirs",
- "form_urlencoded",
  "futures-util",
  "glob",
  "libmpv",
@@ -1766,34 +1756,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0fda2ff0d084019ba4d7c6f371c95d8fd75ce3524c3cb8fb653a3023f6323e64"
 
 [[package]]
-name = "signal-hook"
-version = "0.3.18"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d881a16cf4426aa584979d30bd82cb33429027e42122b169753d6ef1085ed6e2"
-dependencies = [
- "libc",
- "signal-hook-registry",
-]
-
-[[package]]
 name = "signal-hook-registry"
 version = "1.4.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7664a098b8e616bdfcc2dc0e9ac44eb231eedf41db4e9fe95d8d32ec728dedad"
 dependencies = [
  "libc",
-]
-
-[[package]]
-name = "signal-hook-tokio"
-version = "0.3.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "213241f76fb1e37e27de3b6aa1b068a2c333233b59cca6634f634b80a27ecf1e"
-dependencies = [
- "futures-core",
- "libc",
- "signal-hook",
- "tokio",
 ]
 
 [[package]]

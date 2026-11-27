@@ -8,7 +8,7 @@ use crate::{
 };
 use futures::{FutureExt, future::BoxFuture, stream::StreamExt};
 use mlib::players::{
-    self,
+    self, PlayerIndex,
     event::{OwnedLibMpvEvent, PlayerEvent},
 };
 use std::{pin::pin, sync::Arc};
@@ -80,8 +80,10 @@ async fn user_event_loop(
                     MouseButton::ScrollUp => players::change_volume(2).await,
                     MouseButton::ScrollDown => players::change_volume(-2).await,
                     MouseButton::Middle => players::cycle_pause().await,
-                    MouseButton::Left => players::change_file(players::Direction::Prev).await,
-                    MouseButton::Right => players::change_file(players::Direction::Next).await,
+                    MouseButton::Left => players::change_file(players::Direction::Prev, None).await,
+                    MouseButton::Right => {
+                        players::change_file(players::Direction::Next, None).await
+                    }
                 };
                 if let Err(e) = e {
                     log::error!("error pressing {button:?}: {e:?}");
@@ -120,6 +122,7 @@ async fn player_event_loop(bar_data: BarDataWatcher) -> BarDataWatcher {
             player_index,
             event,
         } = ev;
+        let player_index = PlayerIndex::of(player_index);
         if bar_data.borrow().as_ref().map(|d| d.player_index) != Some(player_index) {
             reset_data(&bar_data).await
         }
@@ -203,7 +206,7 @@ async fn player_event_loop(bar_data: BarDataWatcher) -> BarDataWatcher {
     bar_data
 }
 
-fn update_title(data: &mut Option<BarData>, title: String, player_index: usize) -> bool {
+fn update_title(data: &mut Option<BarData>, title: String, player_index: PlayerIndex) -> bool {
     match data {
         Some(t) => {
             let old = t.title.media_title.replace(title);
@@ -221,7 +224,7 @@ fn update_title(data: &mut Option<BarData>, title: String, player_index: usize) 
     }
 }
 
-fn update_volume(data: &mut Option<BarData>, volume: f64, player_index: usize) -> bool {
+fn update_volume(data: &mut Option<BarData>, volume: f64, player_index: PlayerIndex) -> bool {
     match data {
         Some(d) => {
             let old = d.volume.replace(volume);
@@ -239,7 +242,7 @@ fn update_volume(data: &mut Option<BarData>, volume: f64, player_index: usize) -
     }
 }
 
-fn update_paused(data: &mut Option<BarData>, paused: bool, player_index: usize) -> bool {
+fn update_paused(data: &mut Option<BarData>, paused: bool, player_index: PlayerIndex) -> bool {
     match data {
         Some(d) => {
             let old = d.paused.replace(paused);
@@ -257,7 +260,11 @@ fn update_paused(data: &mut Option<BarData>, paused: bool, player_index: usize) 
     }
 }
 
-fn update_chapter(data: &mut Option<BarData>, chapter_title: String, player_index: usize) -> bool {
+fn update_chapter(
+    data: &mut Option<BarData>,
+    chapter_title: String,
+    player_index: PlayerIndex,
+) -> bool {
     match data {
         Some(d) => {
             let old = d.title.chapter.replace(chapter_title);
@@ -368,7 +375,7 @@ impl Title {
 
 #[derive(Debug)]
 struct BarData {
-    player_index: usize,
+    player_index: PlayerIndex,
     title: Title,
     paused: Option<bool>,
     volume: Option<f64>,
@@ -385,7 +392,7 @@ impl BarData {
                 }
             };
         }
-        let Some(index) = players::current().await? else {
+        let Some(player_index) = players::current().await? else {
             return Ok(None);
         };
         let title = match Title::fetch().await {
@@ -394,7 +401,7 @@ impl BarData {
             Err(e) => return Err(e),
         };
         Ok(Some(Self {
-            player_index: index,
+            player_index,
             title,
             paused: p!(players::is_paused().await),
             volume: p!(players::volume().await),
@@ -405,7 +412,7 @@ impl BarData {
         let mut blocks = Vec::new();
         blocks.push(BlockText {
             decorations: Default::default(),
-            text: format!("[{}] ", self.player_index),
+            text: format!("[{}] ", self.player_index.get().unwrap_or(0)),
         });
         self.title.to_decorated_text(&mut blocks);
         if let Some(paused) = self.paused {

@@ -426,6 +426,7 @@ struct Monitor {
 type CancelationError = Box<dyn std::error::Error + Send + Sync>;
 
 impl Monitor {
+    #[expect(clippy::result_large_err)]
     async fn new(
         sender: UpdateChannel,
         block_id: BlockId,
