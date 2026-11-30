@@ -1,6 +1,6 @@
 [package]
 name = "lemon"
-version = "4.3.23"
+version = "4.3.24"
 authors = ["mendess <pedro.mendes.26@gmail.com>"]
 edition = "2024"
 default-run = "lemon"
@@ -39,7 +39,7 @@ features = [ "sync", "rt", "rt-multi-thread", "net", "signal", "process", "time"
 
 [dependencies.hyprland]
 git = "https://github.com/hyprland-community/hyprland-rs"
-rev = "ff792b1004598da051bc873eee77f4e2518691db"
+rev = "c7037d4ce5c64e7f376a58802b806471792b0993"
 optional = true
 
 [features]

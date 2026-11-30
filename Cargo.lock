@@ -182,6 +182,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
+name = "chardetng"
+version = "0.1.17"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "14b8f0b65b7b08ae3c8187e8d77174de20cb6777864c6b832d8ad365999cf1ea"
+dependencies = [
+ "cfg-if",
+ "encoding_rs",
+ "memchr",
+]
+
+[[package]]
 name = "chrono"
 version = "0.4.45"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -865,11 +876,13 @@ dependencies = [
 [[package]]
 name = "hyprland"
 version = "0.4.0-beta.3"
-source = "git+https://github.com/hyprland-community/hyprland-rs?rev=ff792b1004598da051bc873eee77f4e2518691db#ff792b1004598da051bc873eee77f4e2518691db"
+source = "git+https://github.com/hyprland-community/hyprland-rs?rev=c7037d4ce5c64e7f376a58802b806471792b0993#c7037d4ce5c64e7f376a58802b806471792b0993"
 dependencies = [
  "async-stream",
+ "chardetng",
  "derive_more",
  "either",
+ "encoding_rs",
  "futures-lite",
  "hyprland-macros",
  "pastey",
@@ -882,7 +895,7 @@ dependencies = [
 [[package]]
 name = "hyprland-macros"
 version = "0.4.0-beta.3"
-source = "git+https://github.com/hyprland-community/hyprland-rs?rev=ff792b1004598da051bc873eee77f4e2518691db#ff792b1004598da051bc873eee77f4e2518691db"
+source = "git+https://github.com/hyprland-community/hyprland-rs?rev=c7037d4ce5c64e7f376a58802b806471792b0993#c7037d4ce5c64e7f376a58802b806471792b0993"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1083,7 +1096,7 @@ dependencies = [
 
 [[package]]
 name = "lemon"
-version = "4.3.23"
+version = "4.3.24"
 dependencies = [
  "arc-swap",
  "async-trait",

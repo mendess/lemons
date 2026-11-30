@@ -7,7 +7,7 @@ use std::{fmt, str::FromStr};
 use crate::{
     event_loop::action_task::Action,
     model::{
-        Alignment, Color,
+        Alignment, Color, LemonMonitor,
         block::{AvailableActions, Block, BlockText, Font, Offset},
     },
 };
@@ -97,7 +97,7 @@ pub fn display_block<W: fmt::Write, B: Bar<W>>(
     block: &Block<'_>,
     text: &[BlockText],
     index: usize,
-    monitor: u8,
+    monitor: LemonMonitor,
 ) -> fmt::Result {
     for (i, text) in text.iter().filter(|b| !b.is_empty()).enumerate() {
         let mut builder = bar.start_block(i == 0)?;

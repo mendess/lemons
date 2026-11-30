@@ -1,6 +1,6 @@
 use super::{Event, MouseButton, current_layer};
 use crate::{
-    model::{Alignment, block::BlockId},
+    model::{Alignment, LemonMonitor, block::BlockId},
     util::cmd,
 };
 use futures::{StreamExt, stream};
@@ -85,12 +85,17 @@ pub async fn run(outputs: Vec<ChildStdout>, events: Sender<Event>) {
 
 pub struct Action {
     pub id: BlockId,
-    pub monitor: u8,
+    pub monitor: LemonMonitor,
     pub button: MouseButton,
 }
 
 impl Action {
-    pub fn new(alignment: Alignment, index: usize, monitor: u8, button: MouseButton) -> Self {
+    pub fn new(
+        alignment: Alignment,
+        index: usize,
+        monitor: LemonMonitor,
+        button: MouseButton,
+    ) -> Self {
         Self {
             id: (alignment, index),
             monitor,
@@ -121,7 +126,7 @@ impl FromStr for Action {
             ),
             monitor: s
                 .next()
-                .and_then(|s| s.parse().ok())
+                .and_then(|s| Some(LemonMonitor::new_unchecked(s.parse().ok()?)))
                 .ok_or("Missing monitor")?,
             button: s
                 .next()

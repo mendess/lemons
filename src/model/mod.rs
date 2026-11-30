@@ -121,17 +121,34 @@ impl fmt::Display for ActivationLayer {
 #[derive(Debug, Clone, Copy)]
 pub enum AffectedMonitor {
     All,
-    Single(u8),
+    Single(LemonMonitor),
 }
 
-impl From<u8> for AffectedMonitor {
-    fn from(value: u8) -> Self {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct LemonMonitor(u8);
+impl LemonMonitor {
+    pub fn get_unsafe(self) -> u8 {
+        self.0
+    }
+
+    pub(crate) fn new_unchecked(monitor: u8) -> LemonMonitor {
+        Self(monitor)
+    }
+}
+impl fmt::Display for LemonMonitor {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "L({})", self.0)
+    }
+}
+
+impl From<LemonMonitor> for AffectedMonitor {
+    fn from(value: LemonMonitor) -> Self {
         Self::Single(value)
     }
 }
 
 impl AffectedMonitor {
-    pub fn single(self) -> Option<u8> {
+    pub fn single(self) -> Option<LemonMonitor> {
         match self {
             Self::All => None,
             Self::Single(s) => Some(s),
@@ -142,7 +159,7 @@ impl AffectedMonitor {
 impl fmt::Display for AffectedMonitor {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Single(n) => write!(f, "{n}"),
+            Self::Single(n) => write!(f, "{}", n.0),
             Self::All => write!(f, "all"),
         }
     }

@@ -20,7 +20,7 @@ use crate::{
     event_loop::{Event, update_task::UpdateChannel},
     global_config,
     model::{
-        Color,
+        Color, LemonMonitor,
         block::{BlockId, BlockTask, TaskData, TextDecorations},
     },
 };
@@ -67,7 +67,7 @@ async fn start(
             async move {
                 let (mut m, cancelation) = {
                     loop {
-                        match Monitor::new(updates, bid, mon.into(), hypr_mon).await {
+                        match Monitor::new(updates, bid, mon, hypr_mon).await {
                             Ok(m) => break m,
                             Err(((ch, m), e)) => {
                                 updates = ch;
@@ -328,14 +328,14 @@ impl Monitors {
     fn find_map_by<'s, R: 's>(
         &'s mut self,
         f: impl Fn(&'s mut Monitor) -> Option<R>,
-    ) -> Option<(u8, R)> {
+    ) -> Option<(LemonMonitor, R)> {
         self.monitors.iter_mut().find_map(|m| {
             let id = m.monitor;
             f(m).map(|r| (id, r))
         })
     }
 
-    fn find_window(&mut self, addr: &Address) -> Option<(u8, &mut Window)> {
+    fn find_window(&mut self, addr: &Address) -> Option<(LemonMonitor, &mut Window)> {
         for m in &mut self.monitors {
             let id = m.monitor;
             if let Some(w) = m.find_window(addr) {
@@ -345,7 +345,7 @@ impl Monitors {
         None
     }
 
-    fn find_ws_by_name(&mut self, name: &str) -> Option<(u8, &mut Ws)> {
+    fn find_ws_by_name(&mut self, name: &str) -> Option<(LemonMonitor, &mut Ws)> {
         for m in &mut self.monitors {
             let id = m.monitor;
             if let Some(w) = m.find_ws_by_name(name) {
@@ -358,7 +358,7 @@ impl Monitors {
     async fn find_ws_by_name_or_create(
         &mut self,
         name: &str,
-    ) -> hyprland::Result<Option<(u8, &mut Ws)>> {
+    ) -> hyprland::Result<Option<(LemonMonitor, &mut Ws)>> {
         for m in &mut self.monitors {
             let id = m.monitor;
             if let Some(w) = m.find_ws_by_name_or_create(name).await? {
@@ -368,7 +368,7 @@ impl Monitors {
         Ok(None)
     }
 
-    fn remove_window(&mut self, addr: &Address) -> Option<u8> {
+    fn remove_window(&mut self, addr: &Address) -> Option<LemonMonitor> {
         for m in &mut self.monitors {
             if m.remove_window(addr) {
                 return Some(m.monitor);
@@ -377,7 +377,7 @@ impl Monitors {
         None
     }
 
-    async fn emit(&mut self, id: u8) -> fmt::Result {
+    async fn emit(&mut self, id: LemonMonitor) -> fmt::Result {
         self.monitors
             .iter_mut()
             .find(|m| m.monitor == id)
@@ -409,6 +409,7 @@ struct Ws {
     windows: Vec<Window>,
 }
 
+#[derive(Debug)]
 struct Monitor {
     ws: Vec<Ws>,
     visible_ws: Option<WorkspaceId>,
@@ -416,7 +417,8 @@ struct Monitor {
 
     sender: UpdateChannel,
     block_id: BlockId,
-    monitor: u8,
+    monitor_id: i128,
+    monitor: LemonMonitor,
     name: Box<str>,
     /// Starts as true and turns to false as soon as a send error is encountered when emit is
     /// called.
@@ -430,7 +432,7 @@ impl Monitor {
     async fn new(
         sender: UpdateChannel,
         block_id: BlockId,
-        monitor: i128,
+        monitor: LemonMonitor,
         hypr_mon: hyprland::data::Monitor,
     ) -> Result<
         (Self, oneshot::Receiver<CancelationError>),
@@ -460,7 +462,7 @@ impl Monitor {
         let mut ws = ws
             .into_iter()
             .filter(|w| w.id > 0)
-            .filter(|w| w.monitor_id == Some(monitor))
+            .filter(|w| w.monitor_id == Some(hypr_mon.id))
             .map(|w| Ws {
                 id: w.id,
                 name: w.name,
@@ -486,10 +488,11 @@ impl Monitor {
             Self {
                 visible_ws: ws.first().map(|w| w.id),
                 ws,
-                is_focused: active_monitor.id == monitor,
+                is_focused: active_monitor.id == hypr_mon.id,
                 sender,
                 block_id,
-                monitor: monitor.try_into().unwrap(),
+                monitor_id: hypr_mon.id,
+                monitor,
                 name: hypr_mon.name.into_boxed_str(),
                 cancelation: Some(cancelation_tx),
             },
@@ -519,7 +522,7 @@ impl Monitor {
                 else {
                     return Ok(None);
                 };
-                if new_ws.monitor_id == Some(self.monitor.into()) {
+                if new_ws.monitor_id == Some(self.monitor_id) {
                     self.ws.push(Ws {
                         id: new_ws.id,
                         name: new_ws.name,

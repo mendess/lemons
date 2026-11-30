@@ -2,7 +2,7 @@ use super::{Event, TaskData};
 use crate::{
     event_loop::current_layer,
     global_config,
-    model::{ActivationLayer, AffectedMonitor},
+    model::{ActivationLayer, AffectedMonitor, block::Precondition},
     parsing::parser::Title,
     util::{
         cmd::{self, child_debug_loop},
@@ -40,8 +40,13 @@ async fn start(events: broadcast::Receiver<Event>, data: TaskData) {
         actions,
         bid,
         monitors,
+        precondition,
         ..
     } = data;
+    if !Precondition::holds(&precondition).await {
+        log::info!("{precondition:?} does not hold for {block_name}. Refusing to start");
+        return;
+    }
     stream::iter(monitors.iter())
         .for_each_concurrent(monitors.len().get(), |mon| {
             let updates = updates.clone();

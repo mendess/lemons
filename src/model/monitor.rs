@@ -27,7 +27,7 @@ impl ActiveMonitors {
             if m == u8::MAX {
                 AffectedMonitor::All
             } else {
-                AffectedMonitor::Single(m)
+                AffectedMonitor::Single(super::LemonMonitor(m))
             }
         })
     }

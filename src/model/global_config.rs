@@ -155,7 +155,7 @@ impl GlobalConfig {
                 Cow::Borrowed(
                     match monitor {
                         AffectedMonitor::All => "all",
-                        AffectedMonitor::Single(n) => number_as_str(n),
+                        AffectedMonitor::Single(n) => number_as_str(n.get_unsafe()),
                     }
                     .as_ref(),
                 ),

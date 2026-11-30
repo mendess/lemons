@@ -5,7 +5,7 @@ pub mod update_task;
 use crate::{
     display::Bar,
     model::{
-        ActivationLayer, AffectedMonitor, Alignment, Config,
+        ActivationLayer, AffectedMonitor, Alignment, Config, LemonMonitor,
         block::{self, Block, BlockId, BlockText},
     },
     util::{cmd::child_debug_loop, one_or_more::OneOrMore},
@@ -65,10 +65,10 @@ pub enum Event {
     /// .0: the id of the clicked block
     /// .1: the monitor where the block was clicked
     /// .2: the mouse button used
-    MouseClicked(BlockId, u8, MouseButton),
+    MouseClicked(BlockId, LemonMonitor, MouseButton),
 }
 
-fn spawn_bar<A, S, W, B>(args: A, monitor: u8) -> (Child, ChildStdin, ChildStdout)
+fn spawn_bar<A, S, W, B>(args: A, monitor: LemonMonitor) -> (Child, ChildStdin, ChildStdout)
 where
     A: IntoIterator<Item = S>,
     S: AsRef<OsStr>,
@@ -160,7 +160,7 @@ impl RunningConfig {
         // if we have to update something that affects all monitors than we assume that `last_run`
         // in the `OneOrMore::One` state.
         let block = &mut self[alignment][index].last_run[match monitor {
-            AffectedMonitor::Single(n) => n,
+            AffectedMonitor::Single(n) => n.get_unsafe(),
             AffectedMonitor::All => u8::MAX,
         }];
         let new_block = update.into_inner_text();
@@ -180,8 +180,10 @@ where
 {
     let global_config = crate::global_config::get();
     let (mut bars, mut lemon_inputs, lemon_outputs) = if global_config.cmdline.outputs.is_empty() {
-        let (bar, lemon_inputs, lemon_outputs) =
-            spawn_bar::<_, _, _, B>(&global_config.to_arg_list::<_, B>(None), 0);
+        let (bar, lemon_inputs, lemon_outputs) = spawn_bar::<_, _, _, B>(
+            &global_config.to_arg_list::<_, B>(None),
+            LemonMonitor::new_unchecked(0),
+        );
         (vec![bar], vec![lemon_inputs], vec![lemon_outputs])
     } else {
         unzip_n::unzip_n!(3);
@@ -191,7 +193,7 @@ where
             .iter()
             .map(|g| global_config.to_arg_list::<_, B>(Some(g)))
             .enumerate()
-            .map(|(i, args)| spawn_bar::<_, _, _, B>(args, i as u8))
+            .map(|(i, args)| spawn_bar::<_, _, _, B>(args, LemonMonitor::new_unchecked(i as u8)))
             .unzip_n()
     };
     let (updates_tx, updates_rx) = mpsc::channel(100);

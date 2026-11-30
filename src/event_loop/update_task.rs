@@ -3,7 +3,7 @@ use crate::{
     Config,
     display::{Bar, display_block},
     global_config,
-    model::{AffectedMonitor, Alignment, block::BlockUpdate},
+    model::{AffectedMonitor, Alignment, LemonMonitor, block::BlockUpdate},
 };
 use enum_iterator::IntoEnumIterator;
 use std::sync::Once;
@@ -13,7 +13,7 @@ use tokio::{
     sync::mpsc::{self, Sender, error::SendError},
 };
 
-#[derive(Clone)]
+#[derive(Debug, Clone)]
 pub struct UpdateChannel(Sender<BlockUpdate>);
 
 impl From<Sender<BlockUpdate>> for UpdateChannel {
@@ -51,7 +51,7 @@ pub async fn update<B>(
             // continue;
         }
         match monitor {
-            AffectedMonitor::Single(m) => match lemon_inputs.get_mut(usize::from(m)) {
+            AffectedMonitor::Single(m) => match lemon_inputs.get_mut(usize::from(m.get_unsafe())) {
                 Some(input) => {
                     line = build_line::<B>(&config, m, line);
                     log::trace!("{m} => {line}");
@@ -63,7 +63,8 @@ pub async fn update<B>(
             },
             AffectedMonitor::All => {
                 for (monitor, input) in lemon_inputs.iter_mut().enumerate() {
-                    line = build_line::<B>(&config, monitor as _, line);
+                    line =
+                        build_line::<B>(&config, LemonMonitor::new_unchecked(monitor as _), line);
                     log::trace!("{monitor} => {line}");
                     if let Err(e) = input.write_all(line.as_bytes()).await {
                         log::error!("Couldn't talk to lemon bar :( {:?}", e);
@@ -74,7 +75,7 @@ pub async fn update<B>(
     }
 }
 
-fn build_line<B>(config: &RunningConfig, monitor: u8, mut line: String) -> String
+fn build_line<B>(config: &RunningConfig, monitor: LemonMonitor, mut line: String) -> String
 where
     B: Bar<String>,
 {
@@ -90,11 +91,18 @@ where
             blocks
                 .iter()
                 .enumerate()
-                .filter(|(_, b)| !b.last_run[monitor].is_empty())
+                .filter(|(_, b)| !b.last_run[monitor.get_unsafe()].is_empty())
                 .filter(|(_, b)| b.block.layer == current_layer)
                 .for_each(|(index, b)| {
                     set_alignment.call_once(|| bar.set_alignment(al).unwrap());
-                    display_block(&mut bar, &b.block, &b.last_run[monitor], index, monitor).unwrap()
+                    display_block(
+                        &mut bar,
+                        &b.block,
+                        &b.last_run[monitor.get_unsafe()],
+                        index,
+                        monitor,
+                    )
+                    .unwrap()
                 });
         });
     // TODO: line.lemon('O', tray_offset).unwrap();
