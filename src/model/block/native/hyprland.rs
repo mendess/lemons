@@ -222,7 +222,7 @@ async fn start(
                 let Some(m) = monitors.find_by(|m| m.monitor == id) else {
                     return;
                 };
-                m.visible_ws = Some(ws_id);
+                m.visible_ws = ws_id;
                 if let Err(e) = m.emit().await {
                     log::error!("failed to emit event: {e:?}");
                 };
@@ -234,7 +234,8 @@ async fn start(
         move |monitors, ws: NonSpecialWorkspaceEventData| async move {
             log::trace!("add_workspace_renamed_handler: {ws:?}");
             let mut monitors = monitors.lock().await;
-            let Some((id, w)) = monitors.find_map_by(|m| m.ws.iter_mut().find(|w| w.id == ws.id))
+            let Some((id, w)) =
+                monitors.find_map_by(|m| m.ws.iter_mut().find(|w| w.id == Some(ws.id)))
             else {
                 return;
             };
@@ -275,7 +276,7 @@ async fn start(
                         .position(|w| w.name == ws_name)
                         .map(|i| m.ws.remove(i));
                 if let Some(ws) = &ws
-                    && m.visible_ws == Some(ws.id)
+                    && m.visible_ws == ws.id
                 {
                     m.visible_ws = None;
                 }
@@ -290,7 +291,7 @@ async fn start(
             let ws_id = moved_ws.id;
             m.ws.push(moved_ws);
             m.ws.sort_by_key(|w| w.id);
-            m.visible_ws = Some(ws_id);
+            m.visible_ws = ws_id;
             if let Err(e) = m.emit().await {
                 log::error!("failed to emit event: {e:?}");
             };
@@ -404,7 +405,7 @@ impl From<Address> for Window {
 
 #[derive(Debug)]
 struct Ws {
-    id: WorkspaceId,
+    id: Option<WorkspaceId>,
     name: String,
     windows: Vec<Window>,
 }
@@ -461,7 +462,7 @@ impl Monitor {
         };
         let mut ws = ws
             .into_iter()
-            .filter(|w| w.id > 0)
+            .filter(|w| w.id.is_some_and(|id| id > 0))
             .filter(|w| w.monitor_id == Some(hypr_mon.id))
             .map(|w| Ws {
                 id: w.id,
@@ -486,7 +487,7 @@ impl Monitor {
 
         Ok((
             Self {
-                visible_ws: ws.first().map(|w| w.id),
+                visible_ws: ws.first().and_then(|w| w.id),
                 ws,
                 is_focused: active_monitor.id == hypr_mon.id,
                 sender,
@@ -556,14 +557,14 @@ impl Monitor {
                 } else {
                     match (self.visible_ws, self.is_focused) {
                         // visible and on focused monitor
-                        (Some(wid), true) if wid == w.id => {
+                        (Some(wid), true) if Some(wid) == w.id => {
                             decorations.fg =
                                 Some(*global_conf.get_color("black").unwrap_or(&Color::BLACK));
                             decorations.bg =
                                 Some(*global_conf.get_color("blue").unwrap_or(&Color::BLUE));
                         }
                         // visible but not on focused monitor
-                        (Some(wid), false) if wid == w.id => {
+                        (Some(wid), false) if Some(wid) == w.id => {
                             decorations.fg =
                                 Some(*global_conf.get_color("black").unwrap_or(&Color::BLACK));
                             decorations.bg =
