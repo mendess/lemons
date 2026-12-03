@@ -876,6 +876,7 @@ dependencies = [
 [[package]]
 name = "hyprland"
 version = "0.4.0-beta.3"
+source = "git+https://github.com/mendess/hyprland-rs?rev=93b73f40e0f4b4f89a385b80d4113d7b13286325#93b73f40e0f4b4f89a385b80d4113d7b13286325"
 dependencies = [
  "async-stream",
  "chardetng",
@@ -894,6 +895,7 @@ dependencies = [
 [[package]]
 name = "hyprland-macros"
 version = "0.4.0-beta.3"
+source = "git+https://github.com/mendess/hyprland-rs?rev=93b73f40e0f4b4f89a385b80d4113d7b13286325#93b73f40e0f4b4f89a385b80d4113d7b13286325"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1094,7 +1096,7 @@ dependencies = [
 
 [[package]]
 name = "lemon"
-version = "4.3.24"
+version = "4.3.25"
 dependencies = [
  "arc-swap",
  "async-trait",
